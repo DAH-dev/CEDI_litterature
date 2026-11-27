@@ -199,6 +199,24 @@
   .img-zoom:hover img { transform: scale(1.07); }
   .card-lift { transition: transform .25s ease, box-shadow .25s ease; }
   .card-lift:hover { transform: translateY(-5px); box-shadow: 0 18px 30px -16px rgba(107,21,24,0.28); }
+
+
+
+
+    /* ===== PERSONNALISATION DES POINTS SWIPER (ROUGE) ===== */
+  .swiper-pagination-bullet {
+      background-color: #d1d5db !important; /* Gris clair pour les points inactifs */
+      opacity: 1 !important;
+      width: 8px !important;
+      height: 8px !important;
+      margin: 0 4px !important;
+      transition: all 0.3s ease;
+  }
+  .swiper-pagination-bullet-active {
+      background-color: #8B1E22 !important; /* Rouge CEDI pour le point actif */
+      width: 20px !important; /* Le point actif devient une petite barre */
+      border-radius: 4px !important;
+  }
 </style>
 
 <div class="pf-container">
@@ -451,75 +469,182 @@
     </div>
 
     <!-- ===== PRODUITS SIMILAIRES ===== -->
-    {% if produits_similaires %}
-    <section class="mt-8 bg-gray-100 rounded-xl px-2 sm:px-4 py-6">
-        <div class="max-w-7xl mx-auto">
-            <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mb-5">Vous aimerez aussi</h3>
+<!-- ===== PRODUITS SIMILAIRES (CARROUSEL) ===== -->
 
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-5">
-                {% for similaire in produits_similaires %}
-                <div class="card-lift bg-white p-1.5 sm:p-3 rounded-xl shadow-sm border border-gray-200 flex flex-col justify-between w-full">
-                    <div>
-                        <a href="{% url 'detail_produit' similaire.pk %}" class="block">
-                            <div class="relative img-zoom rounded-lg">
-                                {% if similaire.est_edition_cedi %}
-                                    <span class="absolute top-1 left-1 z-10 bg-cediGold text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 shadow-sm">
-                                        <i class="fa-solid fa-certificate"></i> Édition CEDI
-                                    </span>
-                                {% endif %}
-                                <div class="p-0.5 sm:p-1 flex items-center justify-center">
-                                    {% with similaire.images.all|first as img %}
-                                        {% if img %}
-                                            <img src="{{ img.url_image.url }}" alt="{{ similaire.titre }}"
-                                                 class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
-                                        {% else %}
-                                            <img src="https://images.unsplash.com/photo-1524578271613-d550eacf6090?w=400&auto=format&fit=crop&q=70"
-                                                 alt="Couverture Livre CEDI"
-                                                 class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
-                                        {% endif %}
-                                    {% endwith %}
-                                </div>
-                            </div>
+<!-- ===== PRODUITS DU MÊME AUTEUR (CARROUSEL) ===== -->
+{% if produits_meme_auteur %}
+<section class="mt-8 bg-gray-100 rounded-xl px-2 sm:px-4 py-6 overflow-hidden">
+    <div class="max-w-7xl mx-auto">
+        <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mb-5">Du même auteur</h3>
 
-                            <h4 class="font-bold text-xs sm:text-sm text-gray-800 mt-1.5 mb-0.5 text-left leading-tight">
-                                {{ similaire.titre|truncatechars:30 }}
-                            </h4>
-                        </a>
-                        <p class="text-[10px] sm:text-xs text-gray-500 mb-1 text-left truncate">
-                            Auteur : {{ similaire.auteur|default:"Inconnu" }}
-                        </p>
-                        <div class="flex items-center justify-start gap-0.5 text-cediGold text-[10px] sm:text-xs mt-0.5 mb-1.5">
-                            {% with note=similaire.moyenne_avis %}
-                                {% for i in "12345"|make_list %}
-                                    {% if forloop.counter <= note|floatformat:0|add:"0" %}
-                                        <i class="fa-solid fa-star"></i>
-                                    {% else %}
-                                        <i class="fa-regular fa-star"></i>
+        <div class="swiper mySwiperAuteur pb-2">
+            <div class="swiper-wrapper">
+                {% for similaire in produits_meme_auteur %}
+                <div class="swiper-slide h-auto">
+                    <div class="card-lift bg-white p-1.5 sm:p-3 rounded-xl shadow-sm border border-gray-200 flex flex-col justify-between w-full h-full">
+                        <div>
+                            <a href="{% url 'detail_produit' similaire.pk %}" class="block">
+                                <div class="relative img-zoom rounded-lg">
+                                    {% if similaire.est_edition_cedi %}
+                                        <span class="absolute top-1 left-1 z-10 bg-cediGold text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 shadow-sm">
+                                            <i class="fa-solid fa-certificate"></i> Édition CEDI
+                                        </span>
                                     {% endif %}
-                                {% endfor %}
-                                <span class="text-[9px] sm:text-xs text-gray-500 ml-0.5">({{ similaire.nombre_avis }})</span>
-                            {% endwith %}
+                                    <div class="p-0.5 sm:p-1 flex items-center justify-center">
+                                        {% with similaire.images.all|first as img %}
+                                            {% if img %}
+                                                <img src="{{ img.url_image.url }}" alt="{{ similaire.titre }}"
+                                                     class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
+                                            {% else %}
+                                                <img src="https://images.unsplash.com/photo-1524578271613-d550eacf6090?w=400&auto=format&fit=crop&q=70"
+                                                     alt="Couverture Livre CEDI"
+                                                     class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
+                                            {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+                                <h4 class="font-bold text-xs sm:text-sm text-gray-800 mt-1.5 mb-0.5 text-left leading-tight">
+                                    {{ similaire.titre|truncatechars:30 }}
+                                </h4>
+                            </a>
+                            <p class="text-[10px] sm:text-xs text-gray-500 mb-1 text-left truncate">
+                                Auteur : {{ similaire.auteur|default:"Inconnu" }}
+                            </p>
+                            <div class="flex items-center justify-start gap-0.5 text-cediGold text-[10px] sm:text-xs mt-0.5 mb-1.5">
+                                {% with note=similaire.moyenne_avis %}
+                                    {% for i in "12345"|make_list %}
+                                        {% if forloop.counter <= note|floatformat:0|add:"0" %}
+                                            <i class="fa-solid fa-star"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <span class="text-[9px] sm:text-xs text-gray-500 ml-0.5">({{ similaire.nombre_avis }})</span>
+                                {% endwith %}
+                            </div>
                         </div>
-                    </div>
-                    <div class="mt-auto border-t border-gray-100 pt-1.5 sm:pt-2">
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="text-xs sm:text-base font-bold text-cediRed whitespace-nowrap">
-                                {{ similaire.prix|floatformat:0 }} FCFA
-                            </span>
-                            {% if similaire.quantite_stock > 0 %}
-                                <a href="{% url 'ajouter_au_panier' similaire.pk %}"
-                                   class="bg-cediRed text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-1.5 rounded hover:bg-cediRedDark transition flex items-center gap-1 shrink-0">
-                                    <i class="fa-solid fa-cart-shopping text-[9px] sm:text-xs"></i> <span>Ajouter</span>
-                                </a>
-                            {% endif %}
+                        <div class="mt-auto border-t border-gray-100 pt-1.5 sm:pt-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs sm:text-base font-bold text-cediRed whitespace-nowrap">
+                                    {{ similaire.prix|floatformat:0 }} FCFA
+                                </span>
+                                {% if similaire.quantite_stock > 0 %}
+                                    <a href="{% url 'ajouter_au_panier' similaire.pk %}"
+                                       class="bg-cediRed text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-1.5 rounded hover:bg-cediRedDark transition flex items-center gap-1 shrink-0">
+                                        <i class="fa-solid fa-cart-shopping text-[9px] sm:text-xs"></i> <span>Ajouter</span>
+                                    </a>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                 </div>
                 {% endfor %}
             </div>
         </div>
-    </section>
-    {% endif %}
+
+        <!-- Navigation Auteur -->
+        <div class="flex items-center justify-center gap-4 mt-6">
+            <button class="swiper-auteur-prev w-8 h-8 rounded-full bg-cediRed text-white flex items-center justify-center hover:bg-cediRedDark transition shadow-sm">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <div class="swiper-pagination-auteur !relative !w-auto !bottom-auto flex items-center gap-1.5"></div>
+            <button class="swiper-auteur-next w-8 h-8 rounded-full bg-cediRed text-white flex items-center justify-center hover:bg-cediRedDark transition shadow-sm">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if produits_similaires %}
+<section class="mt-8 bg-gray-100 rounded-xl px-2 sm:px-4 py-6 overflow-hidden">
+    <div class="max-w-7xl mx-auto">
+        <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mb-5">Vous aimerez aussi</h3>
+
+        <!-- Le carrousel -->
+        <div class="swiper mySwiperDetail pb-2">
+            <div class="swiper-wrapper">
+                {% for similaire in produits_similaires %}
+                <div class="swiper-slide h-auto">
+                    <!-- Ta carte produit (inchangée) -->
+                    <div class="card-lift bg-white p-1.5 sm:p-3 rounded-xl shadow-sm border border-gray-200 flex flex-col justify-between w-full h-full">
+                        <div>
+                            <a href="{% url 'detail_produit' similaire.pk %}" class="block">
+                                <div class="relative img-zoom rounded-lg">
+                                    {% if similaire.est_edition_cedi %}
+                                        <span class="absolute top-1 left-1 z-10 bg-cediGold text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 shadow-sm">
+                                            <i class="fa-solid fa-certificate"></i> Édition CEDI
+                                        </span>
+                                    {% endif %}
+                                    <div class="p-0.5 sm:p-1 flex items-center justify-center">
+                                        {% with similaire.images.all|first as img %}
+                                            {% if img %}
+                                                <img src="{{ img.url_image.url }}" alt="{{ similaire.titre }}"
+                                                     class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
+                                            {% else %}
+                                                <img src="https://images.unsplash.com/photo-1524578271613-d550eacf6090?w=400&auto=format&fit=crop&q=70"
+                                                     alt="Couverture Livre CEDI"
+                                                     class="h-40 sm:h-56 object-contain w-full rounded" loading="lazy">
+                                            {% endif %}
+                                        {% endwith %}
+                                    </div>
+                                </div>
+
+                                <h4 class="font-bold text-xs sm:text-sm text-gray-800 mt-1.5 mb-0.5 text-left leading-tight">
+                                    {{ similaire.titre|truncatechars:30 }}
+                                </h4>
+                            </a>
+                            <p class="text-[10px] sm:text-xs text-gray-500 mb-1 text-left truncate">
+                                Auteur : {{ similaire.auteur|default:"Inconnu" }}
+                            </p>
+                            <div class="flex items-center justify-start gap-0.5 text-cediGold text-[10px] sm:text-xs mt-0.5 mb-1.5">
+                                {% with note=similaire.moyenne_avis %}
+                                    {% for i in "12345"|make_list %}
+                                        {% if forloop.counter <= note|floatformat:0|add:"0" %}
+                                            <i class="fa-solid fa-star"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                    <span class="text-[9px] sm:text-xs text-gray-500 ml-0.5">({{ similaire.nombre_avis }})</span>
+                                {% endwith %}
+                            </div>
+                        </div>
+                        <div class="mt-auto border-t border-gray-100 pt-1.5 sm:pt-2">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs sm:text-base font-bold text-cediRed whitespace-nowrap">
+                                    {{ similaire.prix|floatformat:0 }} FCFA
+                                </span>
+                                {% if similaire.quantite_stock > 0 %}
+                                    <a href="{% url 'ajouter_au_panier' similaire.pk %}"
+                                       class="bg-cediRed text-white text-[10px] sm:text-xs font-bold px-2 sm:px-3 py-1.5 rounded hover:bg-cediRedDark transition flex items-center gap-1 shrink-0">
+                                        <i class="fa-solid fa-cart-shopping text-[9px] sm:text-xs"></i> <span>Ajouter</span>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 👇 ZONE DE NAVIGATION PERSONNALISÉE (Flèches + Points) 👇 -->
+        <div class="flex items-center justify-center gap-4 mt-6">
+            <button class="swiper-prev-btn w-8 h-8 rounded-full bg-cediRed text-white flex items-center justify-center hover:bg-cediRedDark transition shadow-sm">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            
+            <!-- Conteneur des points (le JS va injecter les points ici) -->
+            <div class="swiper-pagination !relative !w-auto !bottom-auto flex items-center gap-1.5"></div>
+            
+            <button class="swiper-next-btn w-8 h-8 rounded-full bg-cediRed text-white flex items-center justify-center hover:bg-cediRedDark transition shadow-sm">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </div>
+</section>
+{% endif %}
 
     <div class="pf-back">
         <a href="{% url 'liste_catalogue' %}"><i class="fa-solid fa-arrow-left"></i> Retour à la boutique</a>
@@ -627,6 +752,81 @@
             if (e.target === modal) {
                 modal.style.display = 'none';
             }
+        });
+    }
+
+           // ===== INITIALISATION DU CARROUSEL PRODUITS SIMILAIRES =====
+    if (document.querySelector('.mySwiperDetail')) {
+        var swiperDetail = new Swiper(".mySwiperDetail", {
+            slidesPerView: 2, // 👈 Sur mobile, 2 cartes (au lieu d'1 seule géante)
+            spaceBetween: 10,
+            loop: true,
+            autoplay: {
+                delay: 4000,
+                disableOnInteraction: false,
+            },
+            pagination: {
+                el: ".swiper-pagination",
+                clickable: true,
+            },
+            navigation: {
+                nextEl: ".swiper-next-btn", // 👈 Nos boutons personnalisés
+                prevEl: ".swiper-prev-btn",
+            },
+            breakpoints: {
+                480: {
+                    slidesPerView: 2,
+                    spaceBetween: 12,
+                },
+                640: {
+                    slidesPerView: 3,
+                    spaceBetween: 15,
+                },
+                1024: {
+                    slidesPerView: 4,
+                    spaceBetween: 20,
+                },
+                1280: {
+                    slidesPerView: 5,
+                    spaceBetween: 20,
+                },
+            },
+        });
+    }
+
+    // 1. Carrousel Auteur
+    if (document.querySelector('.mySwiperAuteur')) {
+        var swiperAuteur = new Swiper(".mySwiperAuteur", {
+            slidesPerView: 2,
+            spaceBetween: 10,
+            loop: true,
+            autoplay: { delay: 4000, disableOnInteraction: false },
+            pagination: { el: ".swiper-pagination-auteur", clickable: true },
+            navigation: { nextEl: ".swiper-auteur-next", prevEl: ".swiper-auteur-prev" },
+            breakpoints: {
+                480: { slidesPerView: 2 },
+                640: { slidesPerView: 3 },
+                1024: { slidesPerView: 4 },
+                1280: { slidesPerView: 5 }
+            },
+        });
+    }
+
+    // 2. Carrousel Catégorie
+    if (document.querySelector('.mySwiperDetail')) {
+        var swiperDetail = new Swiper(".mySwiperDetail", {
+            slidesPerView: 2,
+            spaceBetween: 10,
+            loop: true,
+            autoplay: { delay: 4000, disableOnInteraction: false },
+            pagination: { el: ".swiper-pagination", clickable: true },
+            navigation: { nextEl: ".swiper-next-btn", prevEl: ".swiper-prev-btn" },
+            breakpoints: {
+                480: { slidesPerView: 2 },
+                640: { slidesPerView: 3 },
+                1024: { slidesPerView: 4 },
+                1280: { slidesPerView: 5 }
+            },
         });
     }
 </script>

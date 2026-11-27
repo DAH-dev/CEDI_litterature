@@ -216,12 +216,26 @@ def detail_produit(request, pk):
     total_avis = avis_approuves.count()
     repartition = {i: avis_approuves.filter(note=i).count() for i in range(1, 6)}
 
+    # 👇 2. PRODUITS DU MÊME AUTEUR 👇
+    produits_meme_auteur = Produit.objects.none()
+    ids_auteur = [] # 👈 INITIALISATION DE LA LISTE ICI (SÉCURITÉ ANTI-BUG)
+    
+    if produit.auteur:
+        produits_meme_auteur = Produit.objects.filter(
+            auteur=produit.auteur, 
+            statut=True
+        ).exclude(pk=produit.pk).distinct()[:10]
+        
+        # On garde les IDs pour les exclure de la catégorie
+        ids_auteur = list(produits_meme_auteur.values_list('id', flat=True))
+
+    # 👇 3. PRODUITS DE LA MÊME CATÉGORIE (En excluant ceux de l'auteur) 👇
     categories = produit.categories.all()
     produits_similaires = Produit.objects.filter(
         categories__in=categories, statut=True
-    ).exclude(pk=produit.pk).distinct()[:4]
+    ).exclude(pk=produit.pk).exclude(id__in=ids_auteur).distinct()[:10]
 
-    # 👇 2. LE CALCUL DE LA PROMOTION SE FAIT ICI (Après avoir défini le produit) 👇
+    # 👇 4. LE CALCUL DE LA PROMOTION 👇
     prix_actuel = produit.prix
     prix_original = None
     promotion_active = None
@@ -244,9 +258,8 @@ def detail_produit(request, pk):
             prix_actuel = produit.prix - promotion_active.valeur_reduction
         prix_actuel = int(round(prix_actuel))
         prix_original = produit.prix
-    # 👆 FIN DU CALCUL DE LA PROMOTION 👆
 
-    # 3. On envoie tout au template
+    # 5. On envoie tout au template
     context = {
         'produit': produit,
         'image_principale': image_principale,
@@ -256,11 +269,12 @@ def detail_produit(request, pk):
         'total_avis': total_avis,
         'repartition': repartition,
         'produits_similaires': produits_similaires,
+        'produits_meme_auteur': produits_meme_auteur,
         'points_vente': PointVente.objects.all(),
         'mon_avis': mon_avis,
-        'prix_actuel': prix_actuel,        # 👈 Ajouté
-        'prix_original': prix_original,    # 👈 Ajouté
-        'promotion_active': promotion_active, # 👈 Ajouté
+        'prix_actuel': prix_actuel,
+        'prix_original': prix_original,
+        'promotion_active': promotion_active,
     }
     return render(request, 'appcedi/detail_produit.html', context)
 @login_required
