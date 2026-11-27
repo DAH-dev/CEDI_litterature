@@ -216,9 +216,10 @@ def detail_produit(request, pk):
     total_avis = avis_approuves.count()
     repartition = {i: avis_approuves.filter(note=i).count() for i in range(1, 6)}
 
-    # 👇 2. PRODUITS DU MÊME AUTEUR 👇
+
+    # PRODUITS DU MÊME AUTEUR
     produits_meme_auteur = Produit.objects.none()
-    ids_auteur = [] # 👈 INITIALISATION DE LA LISTE ICI (SÉCURITÉ ANTI-BUG)
+    ids_auteur = [] 
     
     if produit.auteur:
         produits_meme_auteur = Produit.objects.filter(
@@ -226,14 +227,15 @@ def detail_produit(request, pk):
             statut=True
         ).exclude(pk=produit.pk).distinct()[:10]
         
-        # On garde les IDs pour les exclure de la catégorie
         ids_auteur = list(produits_meme_auteur.values_list('id', flat=True))
 
-    # 👇 3. PRODUITS DE LA MÊME CATÉGORIE (En excluant ceux de l'auteur) 👇
+    # PRODUITS DE LA MÊME CATÉGORIE (SANS CEUX DE L'AUTEUR)
     categories = produit.categories.all()
     produits_similaires = Produit.objects.filter(
         categories__in=categories, statut=True
     ).exclude(pk=produit.pk).exclude(id__in=ids_auteur).distinct()[:10]
+
+ 
 
     # 👇 4. LE CALCUL DE LA PROMOTION 👇
     prix_actuel = produit.prix
