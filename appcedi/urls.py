@@ -41,6 +41,9 @@ urlpatterns = [
     path('panier/valider/', views.valider_commande, name='valider_commande'),
     path('admin_commandes/detail/<int:pk>/', views.detail_commande, name='detail_commande'),
     path('admin_commandes/statut/', views.changer_statut_commande, name='changer_statut_commande'),
+    path('admin_commandes/annuler/<int:pk>/', views.annuler_commande, name='annuler_commande'),
+    path('admin_commandes/supprimer/<int:pk>/', views.supprimer_commande, name='supprimer_commande'),
+    path('espace-client/commande/<int:pk>/supprimer/', views.supprimer_ma_commande, name='supprimer_ma_commande'),
     path('produit/<int:pk>/ajouter-avis/', views.ajouter_avis_produit, name='ajouter_avis_produit'),
 
     # path('liste-souhaits/', views.voir_liste_souhaits, name='voir_liste_souhaits'),

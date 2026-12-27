@@ -33,6 +33,19 @@
                 </span>
             </p>
         </div>
+
+        <div class="mt-4 pt-4 border-t flex flex-col gap-2">
+            {% if commande.statut != 'annulee' and commande.statut != 'livree' %}
+            <form method="post" action="{% url 'annuler_commande' commande.id %}" onsubmit="return confirm('Annuler cette commande ?');">
+                {% csrf_token %}
+                <button type="submit" class="w-full bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition text-sm font-bold"><i class="fa-solid fa-ban mr-1"></i> Annuler la commande</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'supprimer_commande' commande.id %}" onsubmit="return confirm('Supprimer définitivement cette commande ?');">
+                {% csrf_token %}
+                <button type="submit" class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition text-sm font-bold"><i class="fa-solid fa-trash mr-1"></i> Supprimer la commande</button>
+            </form>
+        </div>
     </div>
 
     <!-- Détails des articles -->

@@ -98,6 +98,7 @@
                         <th class="p-3 sm:p-4">Date</th>
                         <th class="p-3 sm:p-4">Statut</th>
                         <th class="p-3 sm:p-4">Total</th>
+                        <th class="p-3 sm:p-4">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -112,11 +113,21 @@
                                 <span class="bg-blue-100 text-blue-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">{{ commande.get_statut_display }}</span>
                             {% elif commande.statut == 'prete_retrait' %}
                                 <span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">{{ commande.get_statut_display }}</span>
+                            {% elif commande.statut == 'annulee' %}
+                                <span class="bg-red-100 text-red-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">{{ commande.get_statut_display }}</span>
                             {% else %}
                                 <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full inline-block">{{ commande.get_statut_display }}</span>
                             {% endif %}
                         </td>
                         <td class="p-3 sm:p-4 font-bold text-cediRed">{{ commande.montant_total }} FCFA</td>
+                        <td class="p-3 sm:p-4">
+                            {% if commande.statut == 'attente_paiement' or commande.statut == 'annulee' %}
+                            <form method="post" action="{% url 'supprimer_ma_commande' commande.id %}" onsubmit="return confirm('Supprimer cette commande ?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-500 hover:text-red-700 text-xs font-bold" title="Supprimer"><i class="fa-solid fa-trash"></i> Supprimer</button>
+                            </form>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

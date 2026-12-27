@@ -154,7 +154,7 @@ class AvisProduit(models.Model):
         return f"Avis de {self.utilisateur.username} sur {self.produit.nom} ({self.note}/5)"    
 
 class Commande(models.Model):
-    STATUTS = (('attente_paiement', 'En attente de paiement'), ('payee', 'Payée'), ('en_preparation', 'En préparation'), ('prete_retrait', 'Prête pour retrait'), ('expediee', 'Expédiée'), ('livree', 'Livrée'))
+    STATUTS = (('attente_paiement', 'En attente de paiement'), ('payee', 'Payée'), ('en_preparation', 'En préparation'), ('prete_retrait', 'Prête pour retrait'), ('expediee', 'Expédiée'), ('livree', 'Livrée'), ('annulee', 'Annulée'))
     MODES = (('retrait', 'Retrait en point de vente'), ('livraison', 'Livraison à domicile'))
     client = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     date_commande = models.DateTimeField(default=timezone.now)
@@ -165,6 +165,30 @@ class Commande(models.Model):
     frais_port = models.IntegerField(default=0)
     montant_total = models.IntegerField()
     reference_commande = models.CharField(max_length=50, unique=True)
+    # True quand le stock des produits a été décrémenté pour cette commande
+    stock_deduit = models.BooleanField(default=False)
+
+    def retirer_stock(self):
+        """Décrémente le stock des produits de la commande (une seule fois)."""
+        if self.stock_deduit:
+            return
+        for ligne in self.lignes.select_related('produit'):
+            Produit.objects.filter(pk=ligne.produit_id).update(quantite_stock=models.F('quantite_stock') - ligne.quantite)
+        self.stock_deduit = True
+        self.save(update_fields=['stock_deduit'])
+
+    def remettre_stock(self):
+        """Remet en stock les produits de la commande, si le stock avait été décrémenté."""
+        if not self.stock_deduit:
+            return
+        for ligne in self.lignes.select_related('produit'):
+            Produit.objects.filter(pk=ligne.produit_id).update(quantite_stock=models.F('quantite_stock') + ligne.quantite)
+        self.stock_deduit = False
+        self.save(update_fields=['stock_deduit'])
+
+    def stock_suffisant(self):
+        return all(l.produit.quantite_stock >= l.quantite for l in self.lignes.select_related('produit'))
+
     def __str__(self):
         return f"Commande {self.reference_commande}"
 

@@ -11,6 +11,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.db.models import Count, Sum, Avg, Q
 from django.core.paginator import Paginator
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django import forms
 from django.contrib.auth.models import User
 
@@ -74,7 +75,12 @@ def accueil(request):
                 'produits': produits_promo,
             })
 
+    # Couvertures mises en avant dans l'en-tête : groupes de 3 livres récents avec image
+    livres_hero = [p for p in Produit.objects.filter(statut=True).order_by('-id')[:40] if p.image_principale][:9]
+    hero_groupes = [livres_hero[i:i + 3] for i in range(0, len(livres_hero) - len(livres_hero) % 3, 3)]
+
     context = {
+        'hero_groupes': hero_groupes,
         'points_de_vente': PointVente.objects.all(),
         'produits_recents': Produit.objects.filter(statut=True).order_by('-id')[:40],
         'promos_data': promos_data,
@@ -156,6 +162,7 @@ def tableau_de_bord(request):
         'commandes_attente': Commande.objects.filter(statut='attente_paiement').count(),
         'avis_en_attente': AvisClient.objects.filter(statut='en_attente').count(),
         'questions_en_attente': QuestionConseil.objects.filter(statut='en_attente').count(),
+        'total_temoignages': Temoignage.objects.count(),
         'temoignages_en_attente': Temoignage.objects.filter(statut='en_attente').count(),
     }
     return render(request, 'appcedi/tableau_de_bord.html', context)
@@ -646,9 +653,24 @@ def changer_statut_commande(request):
         if not commande_ids or not nouveau_statut:
             return JsonResponse({'success': False, 'error': 'Données manquantes'}, status=400)
 
-        commandes = Commande.objects.filter(id__in=commande_ids)
-        commandes.update(statut=nouveau_statut)
-        
+        if nouveau_statut not in dict(Commande.STATUTS):
+            return JsonResponse({'success': False, 'error': 'Statut invalide'}, status=400)
+
+        for commande in Commande.objects.filter(id__in=commande_ids):
+            ancien = commande.statut
+            if ancien == nouveau_statut:
+                continue
+            if nouveau_statut == 'annulee':
+                commande.remettre_stock()
+            elif ancien == 'annulee':
+                # Réactivation d'une commande annulée : on reprend le stock
+                if not commande.stock_suffisant():
+                    messages.error(request, f"Stock insuffisant pour réactiver la commande {commande.reference_commande}.")
+                    continue
+                commande.retirer_stock()
+            commande.statut = nouveau_statut
+            commande.save(update_fields=['statut'])
+
         if request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest':
             query = request.POST.get('q', '').strip()
             commandes_list = Commande.objects.all().order_by('-date_commande')
@@ -658,6 +680,31 @@ def changer_statut_commande(request):
             return JsonResponse({'success': True, 'html': html})
             
         return redirect('liste_commandes')
+    return redirect('liste_commandes')
+
+@login_required
+@user_passes_test(est_gestionnaire_stock)
+def annuler_commande(request, pk):
+    commande = get_object_or_404(Commande, pk=pk)
+    if request.method == 'POST':
+        if commande.statut in ('livree', 'annulee'):
+            messages.warning(request, f"La commande {commande.reference_commande} ne peut pas être annulée (statut : {commande.get_statut_display()}).")
+        else:
+            commande.remettre_stock()
+            commande.statut = 'annulee'
+            commande.save(update_fields=['statut'])
+            messages.success(request, f"La commande {commande.reference_commande} a été annulée et le stock remis à jour.")
+    return redirect('liste_commandes')
+
+@login_required
+@user_passes_test(est_gestionnaire_stock)
+def supprimer_commande(request, pk):
+    commande = get_object_or_404(Commande, pk=pk)
+    if request.method == 'POST':
+        reference = commande.reference_commande
+        commande.remettre_stock()  # sans effet si le stock n'avait pas été retiré (ou déjà remis)
+        commande.delete()
+        messages.success(request, f"La commande {reference} a été supprimée.")
     return redirect('liste_commandes')
 
 
@@ -1009,21 +1056,31 @@ def ajouter_au_panier(request, produit_id):
 def modifier_quantite_panier(request, article_id):
     article = get_object_or_404(ArticlePanier, id=article_id)
     action = request.POST.get('action')
+    stock = article.produit.quantite_stock
+    message = ''
 
-    quantite_affichage = 0
-    
+    quantite_affichage = article.quantite
+
     if action == 'augmenter':
         article.quantite += 1
-        article.save()
-        quantite_affichage = article.quantite
     elif action == 'reduire':
-        if article.quantite > 1:
-            article.quantite -= 1
-            article.save()
-            quantite_affichage = article.quantite
-        else:
+        article.quantite -= 1
+    elif action == 'definir':
+        try:
+            article.quantite = int(request.POST.get('quantite', article.quantite))
+        except (TypeError, ValueError):
+            article.quantite = quantite_affichage
+
+    if action in ('augmenter', 'reduire', 'definir'):
+        if article.quantite < 1:
             article.delete()
             quantite_affichage = 0
+        else:
+            if stock > 0 and article.quantite > stock:
+                article.quantite = stock
+                message = f"Stock disponible : {stock}"
+            article.save()
+            quantite_affichage = article.quantite
 
     if request.headers.get('x-requested-with') == 'XMLHttpRequest':
         try:
@@ -1032,7 +1089,7 @@ def modifier_quantite_panier(request, article_id):
         except:
             total = 0
             
-        return JsonResponse({'success': True, 'quantite': quantite_affichage, 'total_panier': total})
+        return JsonResponse({'success': True, 'quantite': quantite_affichage, 'total_panier': total, 'message': message})
 
     return redirect('voir_panier')
 
@@ -1098,6 +1155,21 @@ def espace_client(request):
 
 
 @login_required
+def supprimer_ma_commande(request, pk):
+    """Le client ne peut supprimer sa commande que si elle est en attente ou annulée."""
+    commande = get_object_or_404(Commande, pk=pk, client=request.user)
+    if request.method == 'POST':
+        if commande.statut in ('attente_paiement', 'annulee'):
+            reference = commande.reference_commande
+            commande.remettre_stock()
+            commande.delete()
+            messages.success(request, f"Votre commande {reference} a été supprimée.")
+        else:
+            messages.error(request, "Cette commande est déjà en cours de traitement et ne peut plus être supprimée.")
+    return redirect(f"{reverse('espace_client')}?tab=commandes")
+
+
+@login_required
 def ajouter_avis_produit(request, produit_id):
     if request.method == 'POST':
         produit = get_object_or_404(Produit, pk=produit_id)
@@ -1130,6 +1202,12 @@ def valider_commande(request):
         adresse_livraison = request.POST.get('adresse_livraison', '')
         telephone = request.POST.get('telephone', '')
         
+        # Vérification du stock avant de créer la commande
+        for item in articles:
+            if item.produit.quantite_stock < item.quantite:
+                messages.error(request, f"Stock insuffisant pour « {item.produit.titre} » (disponible : {max(item.produit.quantite_stock, 0)}).")
+                return redirect('voir_panier')
+
         # On utilise total_ligne() qui prend en compte le prix promotionnel
         total = sum(item.total_ligne() for item in articles)
         reference = f"CMD-{timezone.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
@@ -1151,6 +1229,7 @@ def valider_commande(request):
                 prix_unitaire_au_moment=prix_final,
             )
 
+        commande.retirer_stock()
         articles.delete()
         messages.success(request, f"Votre commande {reference} a été enregistrée avec succès !")
         return redirect('espace_client')

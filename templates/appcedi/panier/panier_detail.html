@@ -43,7 +43,11 @@
                                     data-url="{% url 'modifier_quantite_panier' article.id %}">
                                 -
                             </button>
-                            <span class="w-8 text-center font-semibold quantite-valeur">{{ article.quantite }}</span>
+                            <input type="number" min="1" {% if article.produit.quantite_stock > 0 %}max="{{ article.produit.quantite_stock }}"{% endif %}
+                                   value="{{ article.quantite }}" inputmode="numeric"
+                                   class="quantite-valeur w-16 h-8 text-center font-semibold border border-gray-300 rounded focus:outline-none focus:border-cediRed"
+                                   data-url="{% url 'modifier_quantite_panier' article.id %}"
+                                   title="Saisir la quantité (Entrée pour valider)">
                             <button type="button"
                                     class="btn-quantite w-8 h-8 rounded bg-gray-200 hover:bg-gray-300 font-bold text-gray-700"
                                     data-action="augmenter"
@@ -94,47 +98,54 @@ document.addEventListener('DOMContentLoaded', function () {
   const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value
                     || '{{ csrf_token }}';
 
+  function envoyer(url, corps, articleDiv, controle) {
+    if (controle) controle.disabled = true;
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: corps,
+    })
+      .then(response => response.json())
+      .then(data => {
+        if (!data.success) return;
+
+        if (data.quantite === 0) {
+          articleDiv.remove();
+          if (document.querySelectorAll('[data-article-id]').length === 0) {
+            window.location.reload();
+          }
+        } else {
+          const champ = articleDiv.querySelector('.quantite-valeur');
+          champ.value = data.quantite;
+          champ.dataset.derniere = data.quantite;
+          if (data.message) alert(data.message);
+        }
+        document.getElementById('panier-total').textContent = data.total_panier + ' FCFA';
+      })
+      .catch(err => console.error('Erreur AJAX:', err))
+      .finally(() => { if (controle) controle.disabled = false; });
+  }
+
   document.querySelectorAll('.btn-quantite').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      const url = btn.dataset.url;
-      const action = btn.dataset.action;
-      const articleDiv = btn.closest('[data-article-id]');
+      envoyer(btn.dataset.url, 'action=' + encodeURIComponent(btn.dataset.action),
+              btn.closest('[data-article-id]'), btn);
+    });
+  });
 
-      // Désactive le bouton pendant la requête
-      btn.disabled = true;
-
-      fetch(url, {
-        method: 'POST',
-        headers: {
-          'X-CSRFToken': csrfToken,
-          'X-Requested-With': 'XMLHttpRequest',  // ← détecté par Django
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: 'action=' + encodeURIComponent(action),
-      })
-        .then(response => response.json())
-        .then(data => {
-          if (!data.success) return;
-
-          if (data.quantite === 0) {
-              // L'article a été supprimé, on retire la ligne du DOM
-              articleDiv.remove();
-              // Si le panier est vide, on recharge la page
-              if (document.querySelectorAll('[data-article-id]').length === 0) {
-                  window.location.reload();
-              }
-          } else {
-              // Mise à jour de la quantité
-              articleDiv.querySelector('.quantite-valeur').textContent = data.quantite;
-          }
-
-          // Mise à jour du total général
-          document.getElementById('panier-total').textContent = data.total_panier + ' FCFA';
-        })
-        .catch(err => console.error('Erreur AJAX:', err))
-        .finally(() => {
-          btn.disabled = false;
-        });
+  // Saisie directe de la quantité (validée au changement : Entrée ou perte de focus)
+  document.querySelectorAll('input.quantite-valeur').forEach(function (input) {
+    input.dataset.derniere = input.value;
+    input.addEventListener('change', function () {
+      const q = parseInt(input.value, 10);
+      if (isNaN(q) || q < 1) { input.value = input.dataset.derniere; return; }
+      input.dataset.derniere = q;
+      envoyer(input.dataset.url, 'action=definir&quantite=' + q,
+              input.closest('[data-article-id]'), input);
     });
   });
 });

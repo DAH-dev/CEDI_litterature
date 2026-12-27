@@ -7,10 +7,34 @@
     <div class="pointer-events-none absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full z-0" style="background: radial-gradient(circle, rgba(243,156,18,0.35) 0%, rgba(212,175,55,0.18) 45%, transparent 72%);"></div>
 
     <div class="flex flex-col md:flex-row w-full relative z-10 min-h-[500px]">
-        <div id="hero-left-card" 
-             class="relative w-full md:w-1/2 h-[350px] md:h-auto rounded-b-2xl md:rounded-2xl shadow-lg md:shadow-2xl md:m-8 overflow-hidden"
-             style="background-image: url('{% static 'images/accueil1.jpg' %}'); background-size: cover; background-position: center; transition: background-image 1s ease-in-out;">
+        {% if hero_groupes %}
+        <div class="relative w-full md:w-1/2 md:m-8 rounded-2xl overflow-hidden bg-white border-2 border-cediGold/60 shadow-lg md:shadow-2xl h-[360px] md:h-auto md:min-h-[440px]">
+            {% for groupe in hero_groupes %}
+            <div class="hero-slide absolute inset-0 transition-opacity duration-1000 {% if not forloop.first %}opacity-0 pointer-events-none{% endif %}">
+                <div class="absolute inset-x-0 top-6 bottom-20 flex items-center justify-center">
+                    <div class="relative w-full h-full max-w-md">
+                        {% for livre in groupe %}
+                        <a href="{% url 'detail_produit' livre.pk %}" title="{{ livre.titre }}"
+                           class="absolute top-1/2 shadow-2xl rounded-md overflow-hidden bg-white
+                                  {% if forloop.counter == 2 %}left-1/2 z-20 w-[40%] -translate-x-1/2 -translate-y-1/2
+                                  {% elif forloop.counter == 1 %}left-[6%] z-10 w-[34%] -translate-y-1/2 -rotate-6
+                                  {% else %}right-[6%] z-10 w-[34%] -translate-y-1/2 rotate-6{% endif %}">
+                            <img src="{{ livre.image_principale.url_image.url }}" alt="{{ livre.titre }}" class="w-full h-auto block">
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="absolute bottom-5 inset-x-6 text-center">
+                    <p class="text-sm font-bold text-gray-800 truncate">{% for livre in groupe %}{{ livre.titre|truncatechars:28 }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+                    <div class="mx-auto mt-3 h-1.5 w-11/12 rounded-full bg-cediGold"></div>
+                </div>
+            </div>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="relative w-full md:w-1/2 h-[350px] md:h-auto rounded-b-2xl md:rounded-2xl shadow-lg md:shadow-2xl md:m-8 overflow-hidden"
+             style="background-image: url('{% static 'images/accueil1.jpg' %}'); background-size: cover; background-position: center;"></div>
+        {% endif %}
 
         <div class="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16">
             <div class="max-w-lg text-center md:text-left">
@@ -30,20 +54,14 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function() {
-            const images = [
-                "{% static 'images/accueil1.jpg' %}",
-                "{% static 'images/accueil2.jpg' %}",
-                "{% static 'images/accueil3.jpg' %}"
-            ];
-            let currentIndex = 0;
-            const heroCard = document.getElementById('hero-left-card');
-            
-            if(heroCard) {
-                setInterval(() => {
-                    currentIndex = (currentIndex + 1) % images.length;
-                    heroCard.style.backgroundImage = `url('${images[currentIndex]}')`;
-                }, 5000);
-            }
+            const slides = document.querySelectorAll('.hero-slide');
+            if (slides.length < 2) return;
+            let i = 0;
+            setInterval(() => {
+                slides[i].classList.add('opacity-0', 'pointer-events-none');
+                i = (i + 1) % slides.length;
+                slides[i].classList.remove('opacity-0', 'pointer-events-none');
+            }, 5000);
         });
     </script>
 </section>
@@ -52,22 +70,22 @@
 <section class="reveal bg-white border-b border-gray-200 px-2 py-6">
     <div class="max-w-7xl mx-auto flex flex-wrap justify-center gap-4 text-center">
         <div class="stagger-item flex flex-col items-center w-36">
-            <i class="fa-solid fa-store text-2xl text-cediGold mb-1"></i>
+            <i class="fa-solid fa-store text-2xl text-cediRed mb-1"></i>
             <h4 class="font-bold text-sm text-gray-800">4 Points de Vente</h4>
             <p class="text-[11px] text-gray-500">Adjamé, Attiékoi, Riviera, Yopougon</p>
         </div>
         <div class="stagger-item flex flex-col items-center w-36">
-            <i class="fa-solid fa-box-open text-2xl text-cediGold mb-1"></i>
+            <i class="fa-solid fa-box-open text-2xl text-cediRed mb-1"></i>
             <h4 class="font-bold text-sm text-gray-800">Retrait Gratuit</h4>
             <p class="text-[11px] text-gray-500">Disponible dans nos librairies</p>
         </div>
         <div class="stagger-item flex flex-col items-center w-36">
-            <i class="fa-solid fa-mobile-screen-button text-2xl text-cediGold mb-1"></i>
+            <i class="fa-solid fa-mobile-screen-button text-2xl text-cediRed mb-1"></i>
             <h4 class="font-bold text-sm text-gray-800">Paiement Mobile</h4>
             <p class="text-[11px] text-gray-500">Orange Money & MTN MoMo</p>
         </div>
         <div class="stagger-item flex flex-col items-center w-36">
-            <i class="fa-solid fa-hands-praying text-2xl text-cediGold mb-1"></i>
+            <i class="fa-solid fa-hands-praying text-2xl text-cediRed mb-1"></i>
             <h4 class="font-bold text-sm text-gray-800">Conseil Spirituel</h4>
             <p class="text-[11px] text-gray-500">Accompagnement & Orientation</p>
         </div>
