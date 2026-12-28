@@ -406,13 +406,18 @@
                 <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">3</span><span>Confirmez en appuyant sur <b>Installer</b>.</span></li>
             </ol>
         </div>
+        <div id="installDone" class="hidden text-sm text-gray-700">
+            <p class="text-green-600 text-3xl mb-2"><i class="fa-solid fa-circle-check"></i></p>
+            <p><b>L'application est déjà installée</b> sur cet appareil.</p>
+        </div>
+        <div id="installAndroid" class="hidden text-left text-xs text-gray-700 space-y-2">
+            <p>Votre navigateur ne propose pas l'installation automatique pour le moment :</p>
+            <p>Ouvrez le menu <b class="text-cediRed">⋮</b> de Chrome, puis appuyez sur <b class="text-cediRed">Installer l'application</b>.</p>
+        </div>
         <div id="installIos" class="hidden text-left text-xs text-gray-700 space-y-2">
             <p>Sur iPhone, l'installation se fait depuis Safari :</p>
             <p><b class="text-cediRed">Partager</b> <i class="fa-solid fa-arrow-up-from-bracket text-cediRed"></i> puis <b class="text-cediRed">Sur l'écran d'accueil</b>.</p>
         </div>
-        <button type="button" id="installDirect" class="hidden mt-4 w-full bg-cediRed hover:bg-cediRedDark text-white text-sm font-bold py-2.5 rounded-lg transition">
-            <i class="fa-solid fa-download mr-1"></i> Installer sur cet appareil
-        </button>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -556,10 +561,14 @@
                 });
                 qrFait = true;
             }
-            document.getElementById('installDirect').classList.toggle('hidden', !deferredPrompt);
-            // Sur téléphone sans installation automatique (iPhone) : pas de QR, juste la consigne Safari
-            document.getElementById('installQrBloc').classList.toggle('hidden', estMobile);
-            document.getElementById('installIos').classList.toggle('hidden', !estMobile);
+            // Quel contenu afficher selon l'appareil
+            const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const dejaInstallee = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const montrer = function (id, oui) { document.getElementById(id).classList.toggle('hidden', !oui); };
+            montrer('installDone', dejaInstallee);
+            montrer('installQrBloc', !dejaInstallee && !estMobile);
+            montrer('installIos', !dejaInstallee && estMobile && ios);
+            montrer('installAndroid', !dejaInstallee && estMobile && !ios);
         }
         function fermerModalInstall() {
             const modal = document.getElementById('installModal');
@@ -582,7 +591,6 @@
         [installBtn, installBtnSecondary].forEach(function (b) { if (b) b.addEventListener('click', clicInstaller); });
         document.getElementById('installClose').addEventListener('click', fermerModalInstall);
         document.getElementById('installModal').addEventListener('click', function (e) { if (e.target === this) fermerModalInstall(); });
-        document.getElementById('installDirect').addEventListener('click', lancerInstallation);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerModalInstall(); });
 
         window.addEventListener('appinstalled', () => {
