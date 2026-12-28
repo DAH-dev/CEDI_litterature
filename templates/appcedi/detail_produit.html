@@ -111,16 +111,17 @@
     box-shadow:0 2px 8px rgba(0,0,0,.18); transition:transform .15s ease;
   }
   .btn-wishlist-detail:hover{ transform:scale(1.1); }
-  .pf-btn-contact{
-    background:#1B2340; color:#fff; border:none; border-radius:8px; height:40px; padding:0 8px;
-    font-size:13px; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:6px;
-    flex:1; max-width:260px; min-width:0; white-space:nowrap; text-decoration:none; transition:background .2s;
+  .pf-btn-share{
+    width:44px; height:40px; flex-shrink:0; border-radius:999px; background:#fff; border:1px solid #d1d5db;
+    color:var(--cedi-red); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px;
+    transition:border-color .15s, box-shadow .15s;
   }
-  .pf-btn-contact:hover{ background:#0f1530; }
-  @media (max-width:480px){
-    .pf-action-row{ flex-wrap:wrap; }
-    .pf-btn-contact{ flex-basis:100%; max-width:none; }
+  .pf-btn-share:hover{ border-color:var(--cedi-red); box-shadow:0 0 0 1px var(--cedi-red); }
+  #pfShareToast{
+    position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1B2340; color:#fff;
+    font-size:13px; padding:10px 16px; border-radius:8px; z-index:9999; opacity:0; pointer-events:none; transition:opacity .25s;
   }
+  #pfShareToast.show{ opacity:1; }
 
   /* 3 Blocs Avantages */
   .pf-perks-wrapper { width: 100%; margin-bottom: 16px; }
@@ -371,8 +372,10 @@
                         <button type="button" class="pf-btn-add" disabled style="opacity: 0.6; cursor: not-allowed;"><i class="fa-solid fa-cart-shopping"></i> Indisponible</button>
                     {% endif %}
 
-                    <!-- BOUTON CONTACT -->
-                    <a href="{% url 'page_contact' %}" class="pf-btn-contact"><i class="fa-regular fa-comment-dots"></i> Contact</a>
+                    <!-- BOUTON PARTAGER -->
+                    <button type="button" id="pfShareBtn" class="pf-btn-share" aria-label="Partager ce produit" title="Partager le lien">
+                        <i class="fa-solid fa-share-nodes"></i>
+                    </button>
                 </div>
             </form>
 
@@ -700,6 +703,37 @@
         var prev = document.getElementById('pfPrev'), next = document.getElementById('pfNext');
         if (prev) prev.addEventListener('click', function (e) { e.stopPropagation(); show(idx - 1); });
         if (next) next.addEventListener('click', function (e) { e.stopPropagation(); show(idx + 1); });
+    })();
+
+    // Partager le lien de la page
+    (function () {
+        var btn = document.getElementById('pfShareBtn');
+        if (!btn) return;
+        var toast = document.createElement('div');
+        toast.id = 'pfShareToast';
+        document.body.appendChild(toast);
+        function msg(t) { toast.textContent = t; toast.classList.add('show'); setTimeout(function () { toast.classList.remove('show'); }, 2200); }
+        function copier(url) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(url);
+            }
+            return new Promise(function (ok, ko) {
+                var t = document.createElement('textarea');
+                t.value = url; t.style.position = 'fixed'; t.style.opacity = '0';
+                document.body.appendChild(t); t.select();
+                try { document.execCommand('copy') ? ok() : ko(); } catch (e) { ko(e); }
+                document.body.removeChild(t);
+            });
+        }
+        btn.addEventListener('click', function () {
+            var url = window.location.href.split('#')[0];
+            var data = { title: document.title, url: url };
+            if (navigator.share) {
+                navigator.share(data).catch(function () {});
+            } else {
+                copier(url).then(function () { msg('Lien copié !'); }, function () { window.prompt('Copiez ce lien :', url); });
+            }
+        });
     })();
 
     // Onglets Description / Avis

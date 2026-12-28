@@ -391,6 +391,25 @@
     </div>
 </footer>
 
+
+<!-- Fenêtre : installer l'application (code QR) -->
+<div id="installModal" class="hidden fixed inset-0 z-[100] bg-black/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative">
+        <button type="button" id="installClose" aria-label="Fermer" class="absolute top-3 right-3 w-8 h-8 rounded-full text-gray-500 hover:text-cediRed hover:bg-gray-100 transition"><i class="fa-solid fa-xmark"></i></button>
+        <h3 id="installTitle" class="text-lg font-extrabold text-gray-900 mb-1">Installer l'application</h3>
+        <p class="text-xs text-gray-500 mb-4">Scannez ce code avec l'appareil photo de votre téléphone pour ouvrir CEDI Littérature.</p>
+        <div id="installQr" class="inline-block p-3 bg-white border-2 border-cediGold rounded-xl"></div>
+        <div class="text-left text-xs text-gray-600 mt-4 space-y-1">
+            <p><b class="text-cediRed">Android (Chrome) :</b> Menu ⋮ › Ajouter à l'écran d'accueil</p>
+            <p><b class="text-cediRed">iPhone (Safari) :</b> Partager › Sur l'écran d'accueil</p>
+        </div>
+        <button type="button" id="installDirect" class="hidden mt-4 w-full bg-cediRed hover:bg-cediRedDark text-white text-sm font-bold py-2.5 rounded-lg transition">
+            <i class="fa-solid fa-download mr-1"></i> Installer sur cet appareil
+        </button>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
     <!-- SCRIPTS -->
     <script>
         (function () {
@@ -514,51 +533,51 @@
         });
 
         const installBtn = document.getElementById('installAppBtn');
-        if (installBtn) {
-            installBtn.addEventListener('click', async () => {
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    const { outcome } = await deferredPrompt.userChoice;
-                    if (outcome === 'accepted') {
-                        console.log('Installation acceptée');
-                    } else {
-                        console.log('Installation refusée');
-                    }
-                    deferredPrompt = null;
-                } else {
-                    alert("Pour installer l'application :\n\nSur Android (Chrome) :\nMenu (3 points) > Ajouter à l'écran d'accueil\n\nSur iPhone (Safari) :\nPartager > Sur l'écran d'accueil");
-                }
-            });
-        }
-
-        window.addEventListener('appinstalled', () => {
-            console.log('Application installée avec succès !');
-            if (installBtn) installBtn.style.display = 'none';
-        });
-
-                // Gestion du bouton d'installation dans la barre secondaire
         const installBtnSecondary = document.getElementById('installAppBtnSecondary');
-        if (installBtnSecondary) {
-            installBtnSecondary.addEventListener('click', async () => {
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    const { outcome } = await deferredPrompt.userChoice;
-                    if (outcome === 'accepted') {
-                        console.log('Installation acceptée');
-                    } else {
-                        console.log('Installation refusée');
-                    }
-                    deferredPrompt = null;
-                } else {
-                    alert("Pour installer l'application :\n\nSur Android (Chrome) :\nMenu (3 points) > Ajouter à l'écran d'accueil\n\nSur iPhone (Safari) :\nPartager > Sur l'écran d'accueil");
-                }
-            });
+        const estMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        let qrFait = false;
+
+        function ouvrirModalInstall() {
+            const modal = document.getElementById('installModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (!qrFait && window.QRCode) {
+                new QRCode(document.getElementById('installQr'), {
+                    text: window.location.origin + '/',
+                    width: 192, height: 192, colorDark: '#8B1E22', colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                qrFait = true;
+            }
+            document.getElementById('installDirect').classList.toggle('hidden', !deferredPrompt);
         }
+        function fermerModalInstall() {
+            const modal = document.getElementById('installModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        async function lancerInstallation() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            fermerModalInstall();
+        }
+        async function clicInstaller() {
+            // Sur téléphone avec installation possible : on lance directement l'installation
+            if (estMobile && deferredPrompt) { await lancerInstallation(); return; }
+            // Sinon (ordinateur, iPhone...) : fenêtre avec code QR et consignes
+            ouvrirModalInstall();
+        }
+        [installBtn, installBtnSecondary].forEach(function (b) { if (b) b.addEventListener('click', clicInstaller); });
+        document.getElementById('installClose').addEventListener('click', fermerModalInstall);
+        document.getElementById('installModal').addEventListener('click', function (e) { if (e.target === this) fermerModalInstall(); });
+        document.getElementById('installDirect').addEventListener('click', lancerInstallation);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerModalInstall(); });
 
         window.addEventListener('appinstalled', () => {
-            console.log('Application installée avec succès !');
             if (installBtn) installBtn.style.display = 'none';
-            if (installBtnSecondary) installBtnSecondary.style.display = 'none'; // 👈 On cache aussi le bouton secondaire
+            if (installBtnSecondary) installBtnSecondary.style.display = 'none';
         });
     </script>
 </body>
