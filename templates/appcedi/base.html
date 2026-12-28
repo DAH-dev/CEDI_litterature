@@ -393,31 +393,22 @@
 
 
 <!-- Fenêtre : installer l'application (code QR) -->
-<div id="installModal" class="hidden fixed inset-0 z-[100] bg-black/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative">
+<div id="installModal" class="hidden fixed inset-0 z-[100] bg-black/50 items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center relative my-auto">
         <button type="button" id="installClose" aria-label="Fermer" class="absolute top-3 right-3 w-8 h-8 rounded-full text-gray-500 hover:text-cediRed hover:bg-gray-100 transition"><i class="fa-solid fa-xmark"></i></button>
         <h3 id="installTitle" class="text-lg font-extrabold text-gray-900 mb-1">Installer l'application</h3>
-        <div id="installQrBloc">
-            <p class="text-xs text-gray-500 mb-4">Scannez ce code avec l'appareil photo de votre téléphone pour ouvrir CEDI Littérature.</p>
-            <div id="installQr" class="inline-block p-3 bg-white border-2 border-cediGold rounded-xl"></div>
-            <ol class="text-left text-xs text-gray-700 mt-4 space-y-2">
-                <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">1</span><span>Le site s'ouvre sur votre téléphone.</span></li>
-                <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">2</span><span>Appuyez sur le menu <i class="fa-solid fa-bars text-cediRed"></i> en haut à droite, puis sur <b class="text-cediRed"><i class="fa-solid fa-mobile-screen-button"></i> Installer l'application</b>.</span></li>
-                <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">3</span><span>Confirmez en appuyant sur <b>Installer</b>.</span></li>
-            </ol>
-        </div>
-        <div id="installDone" class="hidden text-sm text-gray-700">
-            <p class="text-green-600 text-3xl mb-2"><i class="fa-solid fa-circle-check"></i></p>
-            <p><b>L'application est déjà installée</b> sur cet appareil.</p>
-        </div>
-        <div id="installAndroid" class="hidden text-left text-xs text-gray-700 space-y-2">
-            <p>Votre navigateur ne propose pas l'installation automatique pour le moment :</p>
-            <p>Ouvrez le menu <b class="text-cediRed">⋮</b> de Chrome, puis appuyez sur <b class="text-cediRed">Installer l'application</b>.</p>
-        </div>
-        <div id="installIos" class="hidden text-left text-xs text-gray-700 space-y-2">
-            <p>Sur iPhone, l'installation se fait depuis Safari :</p>
-            <p><b class="text-cediRed">Partager</b> <i class="fa-solid fa-arrow-up-from-bracket text-cediRed"></i> puis <b class="text-cediRed">Sur l'écran d'accueil</b>.</p>
-        </div>
+        <p id="installDone" class="hidden text-xs text-green-700 bg-green-50 rounded-lg py-1.5 px-2 mb-3"><i class="fa-solid fa-circle-check mr-1"></i>L'application est déjà installée sur cet appareil.</p>
+        <p class="text-xs text-gray-500 mb-4">Faites scanner ce code avec l'appareil photo d'un autre téléphone pour ouvrir CEDI Littérature.</p>
+        <div id="installQr" class="inline-block p-3 bg-white border-2 border-cediGold rounded-xl"></div>
+        <ol class="text-left text-xs text-gray-700 mt-4 space-y-2">
+            <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">1</span><span>Le site s'ouvre sur le téléphone qui a scanné.</span></li>
+            <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">2</span><span>Appuyer sur le menu <i class="fa-solid fa-bars text-cediRed"></i> en haut à droite, puis sur <b class="text-cediRed"><i class="fa-solid fa-mobile-screen-button"></i> Installer l'application</b>.</span></li>
+            <li class="flex gap-2"><span class="shrink-0 w-5 h-5 rounded-full bg-cediRed text-white font-bold flex items-center justify-center text-[11px]">3</span><span>Confirmer en appuyant sur <b>Installer</b>.</span></li>
+        </ol>
+        <p id="installIos" class="hidden text-left text-[11px] text-gray-500 mt-3 border-t border-gray-100 pt-3">Sur iPhone : dans Safari, <b class="text-cediRed">Partager</b> <i class="fa-solid fa-arrow-up-from-bracket text-cediRed"></i> puis <b class="text-cediRed">Sur l'écran d'accueil</b>.</p>
+        <button type="button" id="installDirect" class="hidden mt-4 w-full bg-cediRed hover:bg-cediRedDark text-white text-sm font-bold py-2.5 rounded-lg transition">
+            <i class="fa-solid fa-download mr-1"></i> Installer sur cet appareil
+        </button>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -553,6 +544,7 @@
             const modal = document.getElementById('installModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            // Le QR s'affiche toujours (ordinateur, téléphone, application installée ou non)
             if (!qrFait && window.QRCode) {
                 new QRCode(document.getElementById('installQr'), {
                     text: window.location.origin + '/',
@@ -561,14 +553,12 @@
                 });
                 qrFait = true;
             }
-            // Quel contenu afficher selon l'appareil
             const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
             const dejaInstallee = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-            const montrer = function (id, oui) { document.getElementById(id).classList.toggle('hidden', !oui); };
-            montrer('installDone', dejaInstallee);
-            montrer('installQrBloc', !dejaInstallee && !estMobile);
-            montrer('installIos', !dejaInstallee && estMobile && ios);
-            montrer('installAndroid', !dejaInstallee && estMobile && !ios);
+            document.getElementById('installDone').classList.toggle('hidden', !dejaInstallee);
+            document.getElementById('installIos').classList.toggle('hidden', !ios);
+            // Bouton pour s'installer soi-même : partout, tant que l'application n'est pas installée
+            document.getElementById('installDirect').classList.toggle('hidden', dejaInstallee);
         }
         function fermerModalInstall() {
             const modal = document.getElementById('installModal');
@@ -576,19 +566,19 @@
             modal.classList.remove('flex');
         }
         async function lancerInstallation() {
-            if (!deferredPrompt) return;
+            if (!deferredPrompt) {
+                // Le navigateur ne propose pas l'installation automatique : consigne manuelle
+                alert("Pour installer l'application :\n\nOuvrez le menu de votre navigateur (⋮ sur Chrome, ⋯ sur Edge) puis choisissez « Installer l'application ».\n\nSur iPhone (Safari) : Partager > Sur l'écran d'accueil.");
+                return;
+            }
             deferredPrompt.prompt();
             await deferredPrompt.userChoice;
             deferredPrompt = null;
             fermerModalInstall();
         }
-        async function clicInstaller() {
-            // Sur téléphone avec installation possible : on lance directement l'installation
-            if (estMobile && deferredPrompt) { await lancerInstallation(); return; }
-            // Sinon (ordinateur, iPhone...) : fenêtre avec code QR et consignes
-            ouvrirModalInstall();
-        }
+        function clicInstaller() { ouvrirModalInstall(); }
         [installBtn, installBtnSecondary].forEach(function (b) { if (b) b.addEventListener('click', clicInstaller); });
+        document.getElementById('installDirect').addEventListener('click', lancerInstallation);
         document.getElementById('installClose').addEventListener('click', fermerModalInstall);
         document.getElementById('installModal').addEventListener('click', function (e) { if (e.target === this) fermerModalInstall(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerModalInstall(); });
