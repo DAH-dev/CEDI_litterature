@@ -112,8 +112,8 @@
         <div class="hidden md:block flex-1 max-w-md mx-2" id="searchBarDesktop">
            <form class="relative" action="{% url 'liste_catalogue' %}" method="get">
                 <input type="text" name="q" placeholder="Rechercher un livre, un auteur, un thème..." class="w-full pl-4 pr-10 py-2 border border-gray-300 rounded-full text-sm focus:outline-none focus:border-cediRed transition">
-                <button type="submit" class="absolute right-3 top-2.5 text-gray-400 hover:text-cediRed transition">
-                    <i class="fa-solid fa-magnifying-glass"></i>
+                <button type="submit" aria-label="Rechercher" class="absolute right-1 top-1 w-8 h-8 rounded-full bg-cediRed text-white hover:bg-cediRedDark transition flex items-center justify-center">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
                 </button>
             </form>
         </div>
@@ -121,8 +121,8 @@
         <div class="hidden flex-1 mx-2 items-center gap-2" id="searchBarMobile">
             <form class="relative flex-1" action="{% url 'liste_catalogue' %}" method="get">
                 <input type="text" name="q" id="searchInputMobile" placeholder="Rechercher un livre, un auteur..." class="w-full pl-4 pr-10 py-2 border border-gray-300 rounded-full text-sm focus:outline-none focus:border-cediRed transition">
-                <button type="submit" class="absolute right-3 top-2.5 text-gray-400 hover:text-cediRed transition">
-                    <i class="fa-solid fa-magnifying-glass"></i>
+                <button type="submit" aria-label="Rechercher" class="absolute right-1 top-1 w-8 h-8 rounded-full bg-cediRed text-white hover:bg-cediRedDark transition flex items-center justify-center">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
                 </button>
             </form>
             <button type="button" id="searchCloseMobile" aria-label="Fermer la recherche" class="text-gray-500 hover:text-cediRed transition shrink-0">
@@ -261,6 +261,9 @@
     <!-- Barre de navigation secondaire -->
     <nav class="bg-gray-100 border-t border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 flex space-x-6 overflow-x-auto text-sm font-medium py-2.5 text-gray-700">
+            <button type="button" id="catMenuToggle" aria-expanded="false" aria-controls="catMenuPanel" class="shrink-0 bg-cediRed hover:bg-cediRedDark text-white font-bold px-3 py-1 rounded-lg whitespace-nowrap transition flex items-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Catégories <i id="catMenuChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+            </button>
             <a href="/" class="text-cediRed font-bold hover:text-cediRed transition">Accueil</a>
             <a href="{% url 'liste_catalogue' %}" class="hover:text-cediRed whitespace-nowrap transition">Boutique & Catalogue</a>
             <a href="{% url 'liste_ressources' %}" class="hover:text-cediRed whitespace-nowrap transition">Ressources Spirituelles</a>
@@ -273,6 +276,57 @@
              </button>
         </div>
     </nav>
+
+    <!-- Menu déroulant des catégories -->
+    <div id="catMenuPanel" class="hidden absolute left-0 right-0 top-full z-40 px-2 sm:px-4">
+        <div class="max-w-7xl mx-auto bg-white rounded-b-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col md:flex-row max-h-[70vh]">
+            <ul class="md:w-72 shrink-0 md:border-r border-gray-100 p-2 overflow-y-auto">
+                {% for noeud in categories_arbre %}
+                <li>
+                    <button type="button" data-cat="{{ noeud.cat.id }}" class="cat-item w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-left text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-cediRed transition {% if forloop.first %}bg-red-50 text-cediRed{% endif %}">
+                        <span class="flex items-center gap-3"><i class="fa-solid fa-book-open w-4 text-center"></i> {{ noeud.cat.nom }}</span>
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </li>
+                {% empty %}
+                <li class="px-4 py-3 text-sm text-gray-500">Aucune catégorie pour le moment.</li>
+                {% endfor %}
+            </ul>
+            <div class="flex-1 p-6 overflow-y-auto">
+                {% for noeud in categories_arbre %}
+                <div class="cat-pane {% if not forloop.first %}hidden{% endif %}" data-pane="{{ noeud.cat.id }}">
+                    <h4 class="text-xl font-extrabold text-gray-900 mb-1">{{ noeud.cat.nom }}</h4>
+                    <p class="text-xs text-gray-500 mb-5">{{ noeud.cat.nb }} produit{{ noeud.cat.nb|pluralize }}{% if noeud.cat.description %} · {{ noeud.cat.description|truncatechars:90 }}{% endif %}</p>
+                    {% if noeud.enfants %}
+                    <div class="flex flex-wrap gap-2 mb-5">
+                        {% for sous in noeud.enfants %}
+                        <a href="{% url 'liste_catalogue' %}?categorie={{ sous.id }}" class="bg-white border border-gray-300 hover:border-cediRed hover:text-cediRed text-gray-700 text-xs font-medium px-3 py-1.5 rounded-full transition">{{ sous.nom }} ({{ sous.nb }})</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-6">
+                        {% for prod in noeud.produits %}
+                        <a href="{% url 'detail_produit' prod.pk %}" class="group flex flex-col items-center text-center" title="{{ prod.titre }}">
+                            <span class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-gray-100 border-2 border-transparent group-hover:border-cediRed shadow-sm flex items-center justify-center transition">
+                                {% if prod.visuel %}<img src="{{ prod.visuel }}" alt="{{ prod.titre }}" class="w-full h-full object-cover" loading="lazy">{% else %}<i class="fa-solid fa-book-open text-3xl text-cediRed"></i>{% endif %}
+                            </span>
+                            <span class="mt-2 text-xs sm:text-sm text-gray-700 group-hover:text-cediRed transition leading-tight">{{ prod.titre|truncatechars:34 }}</span>
+                        </a>
+                        {% empty %}
+                        <p class="col-span-full text-sm text-gray-500">Aucun produit dans cette catégorie pour le moment.</p>
+                        {% endfor %}
+                        <a href="{% url 'liste_catalogue' %}?categorie={{ noeud.cat.id }}" class="group flex flex-col items-center text-center">
+                            <span class="w-12 h-12 sm:w-14 sm:h-14 mt-6 sm:mt-7 rounded-full bg-cediRed group-hover:bg-cediRedDark text-white shadow-sm flex items-center justify-center transition">
+                                <i class="fa-solid fa-arrow-right text-lg"></i>
+                            </span>
+                            <span class="mt-2 text-sm font-semibold text-cediRed">Tout voir ({{ noeud.cat.nb }})</span>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
 </header>
 
     <!-- CONTENU PRINCIPAL -->
@@ -338,6 +392,34 @@
 </footer>
 
     <!-- SCRIPTS -->
+    <script>
+        (function () {
+            var btn = document.getElementById('catMenuToggle');
+            var panel = document.getElementById('catMenuPanel');
+            if (!btn || !panel) return;
+            var chev = document.getElementById('catMenuChevron');
+            function setOpen(open) {
+                panel.classList.toggle('hidden', !open);
+                btn.setAttribute('aria-expanded', String(open));
+                chev.style.transform = open ? 'rotate(180deg)' : '';
+            }
+            btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(panel.classList.contains('hidden')); });
+            document.addEventListener('click', function (e) { if (!panel.contains(e.target)) setOpen(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+            var items = panel.querySelectorAll('.cat-item');
+            function show(id) {
+                items.forEach(function (i) {
+                    var on = i.dataset.cat === id;
+                    i.classList.toggle('bg-red-50', on); i.classList.toggle('text-cediRed', on);
+                });
+                panel.querySelectorAll('.cat-pane').forEach(function (p) { p.classList.toggle('hidden', p.dataset.pane !== id); });
+            }
+            items.forEach(function (i) {
+                i.addEventListener('mouseenter', function () { show(i.dataset.cat); });
+                i.addEventListener('click', function () { show(i.dataset.cat); });
+            });
+        })();
+    </script>
     <script>
         var filterToggle = document.getElementById('filterToggle');
         var filterDropdown = document.getElementById('filterDropdown');

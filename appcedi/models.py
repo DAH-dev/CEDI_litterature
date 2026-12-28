@@ -8,6 +8,19 @@ class Categorie(models.Model):
     nom = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
     categorie_parente = models.ForeignKey('self', on_delete=models.SET_NULL, blank=True, null=True)
+    image = models.ImageField(upload_to='categories/', blank=True, null=True, help_text="Image ronde affichée dans le menu Catégories")
+
+    def url_visuel(self):
+        """Image de la catégorie, ou à défaut la couverture d'un de ses produits actifs."""
+        if self.image:
+            return self.image.url
+        pc = ProduitCategorie.objects.filter(categorie=self, produit__statut=True).select_related('produit').first()
+        if pc:
+            img = pc.produit.image_principale()
+            if img:
+                return img.url_image.url
+        return None
+
     def __str__(self):
         return self.nom
 

@@ -10,7 +10,7 @@
 
 {% block admin_content %}
 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 max-w-2xl mx-auto">
-    <form method="post" class="space-y-4">
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
         {% csrf_token %}
         {% for field in form %}
         <div>

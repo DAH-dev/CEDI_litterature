@@ -451,7 +451,7 @@ def liste_categories(request):
 @user_passes_test(est_gestionnaire_stock)
 def ajouter_categorie(request):
     if request.method == 'POST':
-        form = CategorieForm(request.POST)
+        form = CategorieForm(request.POST, request.FILES)
         if form.is_valid():
             categorie = form.save()
             messages.success(request, f'Catégorie "{categorie.nom}" ajoutée avec succès !')
@@ -465,7 +465,7 @@ def ajouter_categorie(request):
 def modifier_categorie(request, pk):
     categorie = get_object_or_404(Categorie, pk=pk)
     if request.method == 'POST':
-        form = CategorieForm(request.POST, instance=categorie)
+        form = CategorieForm(request.POST, request.FILES, instance=categorie)
         if form.is_valid():
             form.save()
             messages.success(request, f'Catégorie "{categorie.nom}" modifiée avec succès !')

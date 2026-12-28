@@ -74,7 +74,7 @@ class ProduitForm(forms.ModelForm):
 class CategorieForm(forms.ModelForm):
     class Meta:
         model = Categorie
-        fields = ['nom', 'description', 'categorie_parente']
+        fields = ['nom', 'description', 'categorie_parente', 'image']
         widgets = {'description': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *args, **kwargs):
